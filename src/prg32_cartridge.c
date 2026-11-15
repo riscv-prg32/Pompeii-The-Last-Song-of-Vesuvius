@@ -5,11 +5,10 @@
 #include "music.h"
 #include "present.h"
 
-/* The v1.8 mixer applies a note's volume twice (voice and channel), so the
- * level is roughly (v/256)^2; keep volumes high. */
-#define SFX_VOLUME 240
-#define THEME_VOLUME 225
-#define PLAY_VOLUME 165
+/* The music and the effects are synth notes (instruments from the cartridge's
+ * AUD0 block, built by tools/build_audio.py), panned across the stereo field.
+ * The v1.8 mixer applies a note's volume twice, so the score keeps volumes
+ * high (150-250). */
 
 /* GCC lowers large struct copies to memcpy calls; the cartridge has no libc. */
 void *memcpy(void *d, const void *s, size_t n);
@@ -21,8 +20,7 @@ void *memcpy(void *d, const void *s, size_t n) {
 }
 
 static AreliaGame game;
-static AreliaMusic music;
-static AreliaSfx sfx;
+static AreliaAudio audio;
 static AreliaPresenter presenter;
 static uint8_t framebuffer[ARELIA_RW * ARELIA_RH];
 static uint32_t palette_rgb[256];
@@ -71,6 +69,12 @@ static void update_palette(void) {
     arelia_present_invalidate(&presenter);
 }
 
+static void note(void *ctx, const AreliaNote *n) {
+    (void)ctx;
+    if (n->on) prg32_audio_note_on_pan(n->channel, n->instrument, n->note, n->volume, n->pan);
+    else prg32_audio_note_off(n->channel);
+}
+
 static void run(void *ctx, int x, int y, int w, uint8_t color) {
     (void)ctx;
     prg32_gfx_rect_indexed(x, y, w, 1, color);
@@ -78,8 +82,7 @@ static void run(void *ctx, int x, int y, int w, uint8_t color) {
 
 void arelia_init(void) {
     game_init(&game);
-    arelia_music_init(&music);
-    arelia_sfx_start(&sfx, 0);
+    arelia_audio_init(&audio);
     arelia_present_invalidate(&presenter);
     band_text[0] = 0;
     palette_phase = 255;
@@ -88,23 +91,9 @@ void arelia_init(void) {
 }
 
 void arelia_update(void) {
-    AreliaNote note;
-    unsigned scene;
     game_step(&game, buttons());
-    if (game.sound_event >= SND_NOTE0) {
-        /* Tibia notes sustain on their own channel, like a reed. */
-        unsigned hz = arelia_tibia_hz(game.sound_event - SND_NOTE0);
-        if (hz) prg32_audio_note(2, 0, arelia_midi_from_hz(hz), 255, 420u);
-    } else if (game.sound_event) {
-        arelia_sfx_start(&sfx, game.sound_event);
-    }
+    arelia_audio_frame(&audio, &game, note, 0);
     game.sound_event = 0;
-    if (arelia_sfx_step(&sfx, &note))
-        prg32_audio_note(0, 0, arelia_midi_from_hz(note.hz), SFX_VOLUME, note.frames * 33u);
-    scene = game.mode;
-    if (game.mode == MODE_PLAY && game.action == ACT_TIBIA) scene = 4;
-    if (arelia_music_step(&music, scene, &note))
-        prg32_audio_note(1, 0, arelia_midi_from_hz(note.hz), scene == 1 ? PLAY_VOLUME : THEME_VOLUME, note.frames * 33u);
     update_palette();
     update_band();
 }

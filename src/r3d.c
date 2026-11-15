@@ -162,16 +162,80 @@ void r3d_rect(uint8_t*fb,int x,int y,int w,int h,uint8_t c){
  for(j=y;j<y1;j++)for(i=x;i<x1;i++)fb[j*R3D_W+i]=c;
 }
 
-/* Built-in 3x5 font for ASCII 32..90: bit 4 = left column. */
-static const uint8_t glyphs[59][5]={{0,0,0,0,0},{2,2,2,0,2},{5,5,0,0,0},{0,0,0,0,0},{0,0,0,0,0},{0,0,0,0,0},{0,0,0,0,0},{2,2,0,0,0},{1,2,2,2,1},{4,2,2,2,4},{0,0,0,0,0},{0,2,7,2,0},{0,0,0,2,4},{0,0,7,0,0},{0,0,0,0,2},{1,1,2,4,4},{7,5,5,5,7},{2,6,2,2,7},{6,1,7,4,7},{6,1,3,1,6},{5,5,7,1,1},{7,4,6,1,6},{3,4,7,5,7},{7,1,1,2,2},{7,5,7,5,7},{7,5,7,1,6},{0,2,0,2,0},{0,2,0,2,4},{1,2,4,2,1},{0,7,0,7,0},{4,2,1,2,4},{6,1,2,0,2},{0,0,0,0,0},{2,5,7,5,5},{6,5,6,5,6},{3,4,4,4,3},{6,5,5,5,6},{7,4,6,4,7},{7,4,6,4,4},{3,4,5,5,3},{5,5,7,5,5},{7,2,2,2,7},{1,1,1,5,2},{5,5,6,5,5},{4,4,4,4,7},{5,7,7,5,5},{6,5,5,5,5},{2,5,5,5,2},{6,5,6,4,4},{2,5,5,3,1},{6,5,6,5,5},{3,4,2,1,6},{7,2,2,2,2},{5,5,5,5,7},{5,5,5,5,2},{5,5,7,7,5},{5,5,2,5,5},{5,5,2,2,2},{7,1,2,4,7}};
-void r3d_text(uint8_t*fb,int x,int y,const char*s,uint8_t color,int scale){
- int j,k;
- for(;*s;s++){
-  unsigned a=(unsigned char)*s;
-  if(a>=97&&a<=122)a-=32;
-  if(a<32||a>90)a=32;
-  for(j=0;j<5;j++)for(k=0;k<3;k++)if(glyphs[a-32][j]&(4>>k))r3d_rect(fb,x+k*scale,y+j*scale,scale,scale,color);
-  x+=4*scale;
+void r3d_pixel(uint8_t*fb,int x,int y,uint8_t c){if(x>=0&&y>=0&&x<R3D_W&&y<R3D_H)fb[y*R3D_W+x]=c;}
+
+void r3d_line(uint8_t*fb,int x0,int y0,int x1,int y1,uint8_t c){
+ int dx=x1>x0?x1-x0:x0-x1,dy=y1>y0?y0-y1:y1-y0,sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx+dy,n=0;
+ for(;;){
+  int e2;
+  r3d_pixel(fb,x0,y0,c);
+  if((x0==x1&&y0==y1)||++n>800)break;
+  e2=2*e;
+  if(e2>=dy){e+=dy;x0+=sx;}
+  if(e2<=dx){e+=dx;y0+=sy;}
  }
 }
-int r3d_text_width(const char*s,int scale){int n=0;while(s[n])n++;return n?n*4*scale-scale:0;}
+
+void r3d_disc(uint8_t*fb,int cx,int cy,int r,uint8_t c){
+ int y,x;
+ if(r<=0){r3d_pixel(fb,cx,cy,c);return;}
+ if(r>120)r=120;
+ for(y=-r;y<=r;y++){
+  x=(int)r3d_isqrt((uint32_t)(r*r-y*y)+(uint32_t)r/2);
+  r3d_rect(fb,cx-x,cy+y,2*x+1,1,c);
+ }
+}
+
+/* ------------------------------------------------------------ text */
+#include "font_table.h"
+static int font_index(const char*s){unsigned a=(unsigned char)*s;return a<32||a>126?0:(int)(a-32);}
+
+/* One glyph as rows of bits (bit w-1 = left column), scaled up by EPX
+ * smoothing: each pass doubles it and rounds the staircase of diagonals. */
+#define GLYPH_MAX_H 36
+static uint32_t glyph_rows[GLYPH_MAX_H],glyph_tmp[GLYPH_MAX_H];
+static int bit_at(const uint32_t*rows,int w,int h,int x,int y){return x>=0&&y>=0&&x<w&&y<h&&((rows[y]>>(w-1-x))&1u);}
+static void epx(int*w,int*h){
+ int x,y,W=*w,H=*h;
+ for(y=0;y<H*2;y++)glyph_tmp[y]=0;
+ for(y=0;y<H;y++)for(x=0;x<W;x++){
+  int P=bit_at(glyph_rows,W,H,x,y),A=bit_at(glyph_rows,W,H,x,y-1),B=bit_at(glyph_rows,W,H,x+1,y),
+      C=bit_at(glyph_rows,W,H,x-1,y),D=bit_at(glyph_rows,W,H,x,y+1);
+  int p1=P,p2=P,p3=P,p4=P,ox=2*W-1-2*x;
+  if(C==A&&C!=D&&A!=B)p1=A;
+  if(A==B&&A!=C&&B!=D)p2=B;
+  if(D==C&&D!=B&&C!=A)p3=C;
+  if(B==D&&B!=A&&D!=C)p4=D;
+  glyph_tmp[2*y]|=(uint32_t)p1<<ox|(uint32_t)p2<<(ox-1);
+  glyph_tmp[2*y+1]|=(uint32_t)p3<<ox|(uint32_t)p4<<(ox-1);
+ }
+ *w=W*2;*h=H*2;
+ for(y=0;y<*h;y++)glyph_rows[y]=glyph_tmp[y];
+}
+
+void r3d_text_ramp(uint8_t*fb,int x,int y,const char*s,const uint8_t*ramp,int n,int scale){
+ if(scale<1)scale=1;
+ if(n<1)return;
+ for(;*s;s++){
+  const uint8_t*gl=r3d_font[font_index(s)];
+  int w=gl[9],h=9,j,k,block=1;
+  for(j=0;j<9;j++)glyph_rows[j]=gl[j]>>(5-w);
+  if(scale==2||scale>=4){epx(&w,&h);block=scale/2;}
+  if(scale>=4&&block>=2){epx(&w,&h);block=scale/4;}
+  if(scale==3)block=3;
+  for(j=0;j<h;j++){
+   uint8_t c=ramp[j*n/h];
+   for(k=0;k<w;k++)if((glyph_rows[j]>>(w-1-k))&1u){
+    if(block==1)r3d_pixel(fb,x+k,y+j,c);
+    else r3d_rect(fb,x+k*block,y+j*block,block,block,c);
+   }
+  }
+  x+=(gl[9]+1)*scale;
+ }
+}
+void r3d_text(uint8_t*fb,int x,int y,const char*s,uint8_t color,int scale){r3d_text_ramp(fb,x,y,s,&color,1,scale);}
+int r3d_text_width(const char*s,int scale){
+ int w=0;
+ for(;*s;s++)w+=r3d_font[font_index(s)][9]+1;
+ return w?(w-1)*(scale<1?1:scale):0;
+}

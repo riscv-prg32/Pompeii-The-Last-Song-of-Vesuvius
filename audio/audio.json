@@ -1,0 +1,246 @@
+{
+  "samples": [],
+  "instruments": [
+    {
+      "name": "bass",
+      "sample_id": 34330,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 70,
+      "sustain": 110,
+      "release": 22
+    },
+    {
+      "name": "lead_a",
+      "sample_id": 35662,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 3,
+      "decay": 80,
+      "sustain": 170,
+      "release": 36
+    },
+    {
+      "name": "lead_b",
+      "sample_id": 35670,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 3,
+      "decay": 80,
+      "sustain": 170,
+      "release": 36
+    },
+    {
+      "name": "lead_c",
+      "sample_id": 35678,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 3,
+      "decay": 80,
+      "sustain": 170,
+      "release": 36
+    },
+    {
+      "name": "arp",
+      "sample_id": 33746,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 36,
+      "sustain": 0,
+      "release": 14
+    },
+    {
+      "name": "pad_a",
+      "sample_id": 35105,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 40,
+      "decay": 110,
+      "sustain": 160,
+      "release": 90
+    },
+    {
+      "name": "pad_b",
+      "sample_id": 35233,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 40,
+      "decay": 110,
+      "sustain": 160,
+      "release": 90
+    },
+    {
+      "name": "pad_c",
+      "sample_id": 35361,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 40,
+      "decay": 110,
+      "sustain": 160,
+      "release": 90
+    },
+    {
+      "name": "pad_d",
+      "sample_id": 35233,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 40,
+      "decay": 110,
+      "sustain": 160,
+      "release": 90
+    },
+    {
+      "name": "comp",
+      "sample_id": 34538,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 42,
+      "sustain": 0,
+      "release": 16
+    },
+    {
+      "name": "kick",
+      "sample_id": 36003,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 40,
+      "sustain": 0,
+      "release": 10
+    },
+    {
+      "name": "snare",
+      "sample_id": 33507,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 32,
+      "sustain": 0,
+      "release": 12
+    },
+    {
+      "name": "hat",
+      "sample_id": 33763,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 12,
+      "sustain": 0,
+      "release": 6
+    },
+    {
+      "name": "tibia",
+      "sample_id": 35530,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 12,
+      "decay": 70,
+      "sustain": 200,
+      "release": 60
+    },
+    {
+      "name": "tibia2",
+      "sample_id": 34394,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 18,
+      "decay": 70,
+      "sustain": 170,
+      "release": 60
+    },
+    {
+      "name": "sfx_chime",
+      "sample_id": 33760,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 62,
+      "sustain": 0,
+      "release": 40
+    },
+    {
+      "name": "sfx_whoosh",
+      "sample_id": 34659,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 4,
+      "decay": 24,
+      "sustain": 0,
+      "release": 10
+    },
+    {
+      "name": "sfx_hit",
+      "sample_id": 35427,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 22,
+      "sustain": 0,
+      "release": 8
+    },
+    {
+      "name": "sfx_stone",
+      "sample_id": 35107,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 44,
+      "sustain": 0,
+      "release": 20
+    },
+    {
+      "name": "sfx_buzz",
+      "sample_id": 35297,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 60,
+      "sustain": 60,
+      "release": 16
+    },
+    {
+      "name": "sfx_blip",
+      "sample_id": 34706,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 18,
+      "sustain": 0,
+      "release": 8
+    },
+    {
+      "name": "sfx_rumble",
+      "sample_id": 35939,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 60,
+      "decay": 160,
+      "sustain": 150,
+      "release": 120
+    },
+    {
+      "name": "sfx_fall",
+      "sample_id": 33760,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 0,
+      "decay": 30,
+      "sustain": 120,
+      "release": 10
+    },
+    {
+      "name": "sfx_creak",
+      "sample_id": 36193,
+      "default_volume": 255,
+      "default_pan": 0,
+      "attack": 10,
+      "decay": 60,
+      "sustain": 80,
+      "release": 30
+    }
+  ],
+  "tracks": []
+}

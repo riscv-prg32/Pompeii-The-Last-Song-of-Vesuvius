@@ -5,8 +5,8 @@
   assets/store/screenshot.png  320x200 gameplay frame from PRG32 QEMU
 
 The screenshot is a real frame of the cartridge running on the PRG32 QEMU
-firmware: by default build/qemu-preview/store_frame.png, the 30 s frame of the
-recorded preview (`ffmpeg -ss 30 -i preview.mp4 -frames:v 1`, halved with
+firmware: by default build/qemu-preview/store_frame.png, the 21 s frame (the Forum) of the
+recorded preview (`ffmpeg -ss 21 -i preview.mp4 -frames:v 1`, halved with
 nearest-neighbour), or any capture written by `scripts/qemu_preview.py`
 (320x240 with the firmware bands, cropped here to the 320x200 viewport).
 Both images are palettised (the icon to its 16 drawing colours, the screenshot
@@ -51,7 +51,7 @@ def icon() -> Image.Image:
     d.line((11, 34, 11, 58), fill=C[8])
     d.rectangle((7, 58, 16, 61), fill=C[8])
     hero = ["..aaaa..", ".aaaaaa.", ".266662.", ".66ff66.", ".2eeee2.", ".2eeee2.", "..7777..", ".77..77."]
-    for y, row in enumerate(hero):                                                  # Livia (game sprite)
+    for y, row in enumerate(hero):                                                  # Drusilia (game sprite)
         for x, ch in enumerate(row):
             if ch != ".":
                 d.rectangle((40 + x * 2, 46 + y * 2, 41 + x * 2, 47 + y * 2), fill=C[11] if ch in "6e" else C[int(ch, 16)])

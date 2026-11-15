@@ -1,56 +1,108 @@
 {
   "cart": "pompeii-qemu.prg32",
-  "game_addr": "0x4038855c",
+  "game_addr": "0x4038d508",
   "events": [
     {
       "t": 0.0,
-      "state": "mode=0 room=0 pos=(7.50,18.30) hp=6 keys=0 saved=0/4 song=0 story=0"
+      "state": "mode=0 room=6 pos=(7.50,1.67) hp=6 keys=0 saved=0/10 song=0 story=0"
     },
     {
-      "t": 13.78,
-      "state": "mode=1 room=0 pos=(4.59,12.61) hp=6 keys=1 saved=1/4 song=0 story=0"
+      "t": 0.23,
+      "state": "mode=1 room=0 pos=(14.33,10.50) hp=6 keys=0 saved=0/10 song=0 story=0"
     },
     {
-      "t": 28.0,
-      "state": "mode=1 room=1 pos=(7.51,18.63) hp=6 keys=0 saved=1/4 song=0 story=0"
+      "t": 19.19,
+      "state": "mode=1 room=0 pos=(4.30,9.39) hp=6 keys=1 saved=1/10 song=0 story=0"
     },
     {
-      "t": 58.17,
-      "state": "mode=1 room=1 pos=(12.67,13.36) hp=6 keys=1 saved=2/4 song=0 story=0"
+      "t": 24.96,
+      "state": "mode=1 room=1 pos=(14.33,9.50) hp=6 keys=0 saved=1/10 song=0 story=0"
     },
     {
-      "t": 75.84,
-      "state": "mode=1 room=2 pos=(7.50,18.30) hp=6 keys=0 saved=2/4 song=0 story=0"
+      "t": 51.34,
+      "state": "mode=1 room=1 pos=(11.96,14.32) hp=6 keys=1 saved=2/10 song=0 story=0"
     },
     {
-      "t": 92.24,
-      "state": "mode=1 room=2 pos=(7.98,6.09) hp=6 keys=0 saved=2/4 song=1 story=0"
+      "t": 65.67,
+      "state": "mode=1 room=2 pos=(13.84,15.50) hp=6 keys=0 saved=2/10 song=0 story=0"
     },
     {
-      "t": 108.88,
-      "state": "mode=1 room=2 pos=(12.16,13.43) hp=6 keys=0 saved=3/4 song=1 story=0"
+      "t": 82.45,
+      "state": "mode=1 room=2 pos=(3.29,3.82) hp=6 keys=0 saved=3/10 song=0 story=0"
     },
     {
-      "t": 122.49,
-      "state": "mode=1 room=3 pos=(7.16,18.02) hp=6 keys=0 saved=3/4 song=1 story=0"
+      "t": 101.02,
+      "state": "mode=1 room=3 pos=(7.50,17.98) hp=6 keys=0 saved=3/10 song=0 story=0"
     },
     {
-      "t": 133.44,
-      "state": "mode=1 room=3 pos=(4.43,8.55) hp=6 keys=0 saved=4/4 song=1 story=0"
+      "t": 120.2,
+      "state": "mode=1 room=3 pos=(8.08,5.87) hp=6 keys=0 saved=3/10 song=1 story=0"
     },
     {
-      "t": 143.62,
-      "state": "mode=3 room=3 pos=(7.26,2.13) hp=6 keys=0 saved=4/4 song=1 story=3"
+      "t": 137.89,
+      "state": "mode=1 room=3 pos=(12.27,14.18) hp=6 keys=0 saved=4/10 song=1 story=0"
+    },
+    {
+      "t": 154.17,
+      "state": "mode=1 room=4 pos=(14.28,2.55) hp=6 keys=0 saved=4/10 song=1 story=0"
+    },
+    {
+      "t": 185.0,
+      "state": "mode=1 room=4 pos=(12.80,13.74) hp=6 keys=1 saved=5/10 song=1 story=0"
+    },
+    {
+      "t": 195.08,
+      "state": "mode=1 room=5 pos=(7.50,1.67) hp=6 keys=0 saved=5/10 song=1 story=0"
+    },
+    {
+      "t": 202.01,
+      "state": "mode=1 room=5 pos=(6.96,8.04) hp=6 keys=0 saved=6/10 song=1 story=0"
+    },
+    {
+      "t": 217.65,
+      "state": "mode=1 room=6 pos=(7.50,1.67) hp=6 keys=0 saved=6/10 song=1 story=0"
+    },
+    {
+      "t": 248.94,
+      "state": "mode=1 room=6 pos=(3.32,12.59) hp=6 keys=1 saved=7/10 song=1 story=0"
+    },
+    {
+      "t": 254.59,
+      "state": "mode=1 room=7 pos=(13.98,10.50) hp=6 keys=0 saved=7/10 song=1 story=0"
+    },
+    {
+      "t": 272.99,
+      "state": "mode=1 room=7 pos=(8.70,16.35) hp=6 keys=0 saved=8/10 song=1 story=0"
+    },
+    {
+      "t": 282.16,
+      "state": "mode=1 room=8 pos=(14.14,10.70) hp=6 keys=0 saved=8/10 song=1 story=0"
+    },
+    {
+      "t": 289.34,
+      "state": "mode=1 room=8 pos=(13.64,4.01) hp=6 keys=0 saved=9/10 song=1 story=0"
+    },
+    {
+      "t": 304.09,
+      "state": "mode=1 room=9 pos=(14.33,10.50) hp=5 keys=0 saved=9/10 song=1 story=0"
+    },
+    {
+      "t": 319.08,
+      "state": "mode=1 room=9 pos=(11.36,18.54) hp=5 keys=0 saved=10/10 song=1 story=0"
+    },
+    {
+      "t": 328.27,
+      "state": "mode=3 room=9 pos=(4.35,10.71) hp=5 keys=0 saved=10/10 song=1 story=2"
     }
   ],
   "framebuffer": "0x20000000",
-  "boot_seconds": 10.6,
+  "boot_seconds": 10.5,
   "ticks_per_second": 30.3,
-  "taps": 559,
-  "final": "mode=3 room=3 pos=(7.26,2.13) hp=6 keys=0 saved=4/4 song=1 story=362",
+  "taps": 1297,
+  "final": "mode=3 room=9 pos=(4.35,10.71) hp=5 keys=0 saved=10/10 song=1 story=360",
   "won": true,
-  "play_seconds": 143.6,
-  "audio_seconds": 166.9,
-  "audio_peak": 5563,
+  "play_seconds": 328.3,
+  "audio_seconds": 351.6,
+  "audio_peak": 9510,
   "cartridge_loaded": true
 }

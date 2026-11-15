@@ -26,16 +26,19 @@ from collections import deque
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-W, H, ROOMS, MAX_ENT = 16, 20, 4, 10
+W, H, ROOMS, MAX_ENT = 16, 20, 10, 10
+LAST, ALTAR_ROOM, SEAL_ROOM = ROOMS - 1, 3, 7
+TITLE_ROOM = 6      # the title screen orbits the Forum (game.c TITLE_ROOM = WORLD_FORUM_ROOM)
 # Offsets of AreliaGame fields (src/game.h); identical on RV32 ilp32 and on
 # LP64 hosts because the struct holds no pointers or longs. check_layout()
 # verifies them against the host compiler.
-OFF = dict(mode=0, room=1, hp=2, keys=3, song_known=4, rescued=5, action=6, action_t=7, invuln=8, focus=9,
+OFF = dict(mode=0, room=1, hp=2, keys=3, song_known=4, mood=5, action=6, action_t=7, invuln=8, focus=9,
            sound_event=10, dialogue=11, dialogue_t=12, banner_t=13, note_count=14, tibia_purpose=15, notes=16,
            px=24, pz=26, pyaw=28, walk=30, cam_yaw=32, cam_pitch=34, cam_x=36, cam_y=40, cam_z=44, ticks=48,
-           room_ticks=52, story=54, gone=56, buttons=64, prev_buttons=66, ent_count=68, prompt=69,
-           lapilli_n=70, palette_phase=71, lap_x=72, lap_z=80, lap_t=88, ent=96)
-SIZE = 256
+           room_ticks=52, story=54, rescued=56, gone=58, buttons=78, prev_buttons=80, ent_count=82, prompt=83,
+           lapilli_n=84, palette_phase=85, sound_pan=86, quake=87, map_open=88, lap_x=90, lap_z=98, lap_t=106,
+           ent=114)
+SIZE = 276
 ENT_SIZE = 16
 BUTTONS = {"up": 1, "down": 2, "left": 4, "right": 8, "a": 16, "c": 32, "b": 64, "start": 128, "l": 256, "r": 512}
 MODE_TITLE, MODE_PLAY, MODE_DEAD, MODE_WON = range(4)
@@ -43,7 +46,7 @@ ACT_TIBIA = 3
 E_NONE, E_LOOTER, E_CITIZEN, E_RUBBLE, E_KEY, E_DOOR, E_ALTAR, E_SEAL, E_BOAT, E_LIFE = range(10)
 AI_FALL, AI_LEAVE = 6, 7
 SONG = ("up", "left", "right", "up", "left", "right")
-SOLID = set("#~bo")
+SOLID = set("#~botafk")
 
 
 def load_maps() -> list[list[str]]:
@@ -73,9 +76,10 @@ class Ent:
 class State:
     def __init__(self, raw: bytes):
         assert len(raw) >= SIZE
-        for k in ("mode", "room", "hp", "keys", "song_known", "rescued", "action", "focus", "dialogue",
+        for k in ("mode", "room", "hp", "keys", "song_known", "mood", "action", "focus", "dialogue",
                   "dialogue_t", "note_count", "ent_count"):
             setattr(self, k, raw[OFF[k]])
+        self.rescued = int.from_bytes(raw[OFF["rescued"]:OFF["rescued"] + 2], "little")
         self.room = min(self.room, ROOMS - 1)
         self.px, self.pz, self.pyaw, self.cam_yaw = (s16(raw, OFF[k]) for k in ("px", "pz", "pyaw", "cam_yaw"))
         self.story = int.from_bytes(raw[OFF["story"]:OFF["story"] + 2], "little")
@@ -85,7 +89,7 @@ class State:
 
     def summary(self) -> str:
         return (f"mode={self.mode} room={self.room} pos=({self.px / 256:.2f},{self.pz / 256:.2f}) hp={self.hp} "
-                f"keys={self.keys} saved={bin(self.rescued).count('1')}/4 song={self.song_known} story={self.story}")
+                f"keys={self.keys} saved={bin(self.rescued).count('1')}/{ROOMS} song={self.song_known} story={self.story}")
 
     def live(self, kind: int) -> list[Ent]:
         return [e for e in self.ents if e.type == kind and e.alive and e.state not in (AI_FALL, AI_LEAVE)]
@@ -156,7 +160,12 @@ def path_heading(s: State, goal_cells: set, tx: float, tz: float) -> int | None:
             nxt = path[1]
             if len(path) == 2:
                 return angle(tx - s.px, tz - s.pz)
-            # Aim for the next cell centre; skip it once Livia is close.
+            # Turning a corner: line up with the middle of the current cell first,
+            # or Drusilia's shoulder catches the wall beside the opening.
+            sx, sz = start[0] * 256 + 128, start[1] * 256 + 128
+            if (nxt[0] == start[0] and abs(s.px - sx) > 60) or (nxt[1] == start[1] and abs(s.pz - sz) > 60):
+                return angle(sx - s.px, sz - s.pz)
+            # Aim for the next cell centre; skip it once Drusilia is close.
             cx, cz = nxt[0] * 256 + 128, nxt[1] * 256 + 128
             if math.hypot(cx - s.px, cz - s.pz) < 70 and len(path) > 2:
                 cx, cz = path[2][0] * 256 + 128, path[2][1] * 256 + 128
@@ -183,7 +192,7 @@ def use(s: State, e: Ent, button: str, reach: float) -> str:
         return go(s, e.x, e.z)
     want = angle(e.x - s.px, e.z - s.pz)
     if abs(adiff(s.pyaw, want)) > 90:
-        return steer(s, want)   # pushing toward a blocker only turns Livia
+        return steer(s, want)   # pushing toward a blocker only turns Drusilia
     return button
 
 
@@ -209,7 +218,11 @@ def decide(s: State) -> str:
         if not s.focus:
             return "l"
         f = s.ents[s.focus - 1]
-        return "a" if dist(s, f.x, f.z) < 300 else "up"
+        if dist(s, f.x, f.z) < 300:
+            return "a"
+        # Close in along a path: columns and pools stand between fighters.
+        h = path_heading(s, {(f.x >> 8, f.z >> 8)}, f.x, f.z)
+        return "up" if h is None else steer(s, h)
     if s.focus:
         return "l"
     gone = s.gone[r]
@@ -217,24 +230,36 @@ def decide(s: State) -> str:
         return [e for e in s.ents if e.type == kind and e.alive]
     for e in by_type(E_KEY):
         return go(s, e.x, e.z)
-    if r == 2 and not s.song_known:
+    if r == ALTAR_ROOM and not s.song_known:
         return use(s, by_type(E_ALTAR)[0], "b", 340)
+    # The seal in the gate of Porta Marina: play the song from inside the city.
+    for e in by_type(E_SEAL):
+        if e.state == 0:
+            return "c" if dist(s, e.x, e.z) < 600 else go(s, e.x + 300, e.z)
     for e in by_type(E_RUBBLE):
         return use(s, e, "a", 300)
     if not s.rescued & (1 << r):
         for e in by_type(E_CITIZEN):
             if e.state != AI_LEAVE:
                 return use(s, e, "b", 300)
-    for e in by_type(E_SEAL):
-        if e.state == 0:
-            return "c" if dist(s, e.x, e.z) < 600 else go(s, e.x, e.z + 300)
     for e in by_type(E_DOOR):
         if e.state == 0:
-            return go(s, e.x, e.z) if dist(s, e.x, e.z) > 200 else "up"
-    if r == 3:
-        return go(s, 7.5 * 256, 1.4 * 256)
-    door = next((x, z) for z, row in enumerate(MAPS[r]) for x, t in enumerate(row) if t == "D")
-    return go(s, door[0] * 256 + 128, 20)
+            # Push into the locked door: the key turns on contact.
+            return go(s, e.x, e.z) if dist(s, e.x, e.z) > 200 else steer(s, angle(e.x - s.px, e.z - s.pz))
+    if r == LAST:
+        return go(s, 2.5 * 256, 10.5 * 256)      # the pier and the boats at the mouth of the Sarno
+    # The way on leaves by the edge that faces the next district.
+    dx, dz = next((x, z) for z, row in enumerate(MAPS[r]) for x, t in enumerate(row) if t == "D")
+    tx, tz = dx * 256 + 128, dz * 256 + 128
+    if dz == 0:
+        tz = 20
+    elif dz == H - 1:
+        tz = H * 256 - 20
+    elif dx == 0:
+        tx = 20
+    else:
+        tx = W * 256 - 20
+    return go(s, tx, tz)
 
 
 def buttons_of(key: str) -> int:
@@ -255,12 +280,12 @@ def check_layout(tmp: Path) -> None:
     assert got == want, f"AreliaGame layout changed: {got} != {want}; update OFF in tools/autoplay.py"
 
 
-def host_playthrough(hold: int = 4, release: int = 2, max_taps: int = 6000, verbose: bool = False) -> tuple[int, int]:
+def host_playthrough(hold: int = 4, release: int = 2, max_taps: int = 15000, verbose: bool = False) -> tuple[int, int]:
     with tempfile.TemporaryDirectory(prefix="pompeii-autoplay-") as tmp_s:
         tmp = Path(tmp_s)
         check_layout(tmp)
         lib = tmp / "libgame.so"
-        subprocess.run(["cc", "-std=c99", "-O1", "-shared", "-fPIC", "-o", str(lib),
+        subprocess.run(["cc", "-std=c99", "-O1", "-funsigned-char", "-shared", "-fPIC", "-o", str(lib),
                         *(str(ROOT / "src" / f) for f in ("r3d.c", "world.c", "game.c"))], check=True)
         game = ctypes.CDLL(str(lib))
         buf = ctypes.create_string_buffer(SIZE)

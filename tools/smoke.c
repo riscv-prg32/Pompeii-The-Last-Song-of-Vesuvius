@@ -2,15 +2,15 @@
 #include "test_util.h"
 #include "../src/platform.h"
 static uint8_t fb[ARELIA_RW * ARELIA_RH + 64];
-static unsigned seed = 12345, tones;
+static unsigned seed = 12345, notes;
 static unsigned rnd(void){seed = seed * 1103515245u + 12345u; return seed >> 16;}
 static unsigned read_buttons(void *c){(void)c; return rnd() & 0x3ffu & ~(rnd() & 3 ? ARELIA_INPUT_START : 0);}
-static void tone(void *c, unsigned hz, unsigned f, unsigned v){(void)c; (void)f; (void)v; assert(hz < 5000); tones++;}
+static void note(void *c, const AreliaNote *n){(void)c; assert(n->channel < ARELIA_CHANNELS); if(n->on) notes++;}
 int main(void){
  static AreliaGame g; static AreliaHost host; int i;
  memset(fb + ARELIA_RW * ARELIA_RH, 0xa5, 64);
- host.read_buttons = read_buttons; host.play_tone = tone;
- arelia_music_init(&host.music);
+ host.read_buttons = read_buttons; host.play_note = note;
+ arelia_audio_init(&host.audio);
  game_init(&g);
  for(i = 0; i < 20000; i++){
   arelia_run_frame(&host, &g, fb);
@@ -19,7 +19,7 @@ int main(void){
   assert(g.ent_count <= WORLD_MAX_ENT && g.lapilli_n <= 4);
  }
  for(i = 0; i < 64; i++) assert(fb[ARELIA_RW * ARELIA_RH + i] == 0xa5);
- assert(tones > 100);
- printf("Smoke test passed: 20000 random frames, room %u, %u tones\n", g.room, tones);
+ assert(notes > 100);
+ printf("Smoke test passed: 20000 random frames, room %u, %u notes\n", g.room, notes);
  return 0;
 }

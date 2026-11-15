@@ -1,5 +1,55 @@
 # Changelog
 
+## 2.2.0, 2026-11-15: from the walls to the shore
+
+- **Store id:** the cartridge is now `org.riscv-prg32.pompeii` (was `org.riscv-prg32.pompeii-the-last-song-of-vesuvius`). The Store will list it as a new cartridge.
+- **Ten districts** (`src/world.c`), three of them new and one rebuilt:
+  - the **House of the Faun** (Regio VI): crossed from its great rear peristyle, past the exedra of the battle mosaic and the Ionic peristyle, to the atrium where the bronze dancing faun stands in the impluvium. It lies between the House of the Vettii and the Forum.
+  - **Porta Marina**, rebuilt as Via Marina between the Temple of Apollo's portico and the Temple of Venus's terrace, down to the vaulted gate in the west wall. The Sibyl's seal now holds the gate itself.
+  - the **Suburban Baths**, outside the walls under the gate: changing rooms, the heated pool, bath halls and a terrace garden.
+  - the **Sarno shore**: the beach of AD 79 at the river mouth, about 1 km west-south-west of Porta Marina, with dune pines, the river port's warehouses, a bridge, the pier and the boats. The ending now plays here.
+
+  Three new citizens (Aulus, Nonia, Sabinus) bring the rescues to ten, each trapped by fallen masonry.
+- **Real geography:** the districts are placed on a 10 m grid from the coordinates of their buildings. These include the House of the Vettii, the House of the Faun, the Amphitheatre, the Temple of Apollo, the Suburban Baths and the Villa of the Mysteries. The amphitheatre now sits at the city's east end, at the latitude of Regio VI, as on the real plan.
+- **A new city plan:**
+  - the plan is drawn to scale, with a 500 m bar and a north arrow;
+  - it shows the lava spur the city stands on, about 40 m above the sea, with hachured cliffs where it falls to the south and west;
+  - it shows the walls and seven gates, the main streets and roads, the Villa of the Mysteries, the cultivated plain, the Sarno and the shoreline of AD 79;
+  - Vesuvius sits at the northern edge, 8 km to the north-north-west;
+  - the districts are numbered, with a key that marks the rescues and the current district.
+
+  `tools/regression_test.c` checks the topography:
+  - districts 1-8 lie inside the walls and the last two outside;
+  - the walls stand on the plateau, and the plateau stands back from the sea;
+  - everything lies east of the shoreline;
+  - the shore district is 800-1,100 m west-south-west of Porta Marina, within 200 m of the beach;
+  - the Sarno reaches the sea.
+- **A soundtrack that follows the action:**
+  - `game_mood()` reports CALM, DANGER, COMBAT, PERIL or QUIET every frame.
+  - Each voice of the score carries a mask of the moods it plays in.
+  - A chase brings the drums in. A fight speeds the tempo up and fills the drums with sixteenth hats.
+  - Low health drops lead and comping, leaving bass, pad and a slower heartbeat kick.
+  - The city plan and conversations hush the band to bass, pad and arpeggio.
+  - A new theme, *The Sea Road* (G minor), plays outside the walls. The four route themes now cover the streets, the high town, the flight through the gate and the road to the sea.
+- **Rendering:** per-district floor kinds (a sand beach with volcanic grains), the dancing faun statue, styles for the new districts, and a shore whose sand and sea run on past the map's edges.
+- **Lapilli** now fall from the Forum to the sea, faster as the shore nears. Tremors are scaled for ten districts.
+- **State:** `AreliaGame` is 276 bytes. `rescued` is 16 bits wide, and a new `mood` byte holds the music's mood. `tools/autoplay.py` mirrors the layout and approaches the seal from inside the gate.
+- **Preview:** `scripts/qemu_preview.py --video` now cuts a 60 s montage from one real QEMU playthrough. It shows the title, the House of the Faun, a fight in the Forum, the city plan, the seal, the Suburban Baths, the shore and the ending. Each shot keeps the audio QEMU played at that moment. The run reached the ending (1,253 inputs, 335.8 s of play); the Store screenshot is its Forum frame at 21 s.
+- **Size:** each Store image is about 64.0 KB (1,520 bytes free in the 64 KiB slot); executable RAM is 117,632 bytes.
+- **QEMU harness fix:** the video recorder stopped and resumed the VM for every capture, 15 times a second. That could stall the firmware's audio stream, and with it the game, which is why the 2.0.0 preview run never reached the ending. The recorder now reads the framebuffer without pausing the VM, and only while a shot is recording. `--map-room` picks the district where the montage opens the city plan.
+
+## 2.1.0, 2026-11-12: seven districts of Pompeii
+
+- **Seven districts on the real plan of Pompeii** (`src/world.c`): the Amphitheatre, Via dell'Abbondanza, the Stabian Baths, the Castellum Aquae, the House of the Vettii, the Forum and Porta Marina, in place of the four invented districts. All share one north, with Vesuvius to the north-north-west and the sea to the west; each exit lies on the edge that faces the next district, and `tools/regression_test.c` checks this against the city plan. Three new citizens (Asellina, Sextus, Priscus) bring the rescues to seven.
+- **City plan:** START in play opens a parchment plan of the walls and districts with Drusilia's position; each district opens with its name, its regio and a small plan.
+- **Native-resolution interface:** the HUD now draws at 320x200 pixel for pixel instead of on a 2x2 grid. A proportional 5x9 font with descenders (`tools/gen_font.py`, `src/font_table.h`) replaces the 3x5 font; large titles use EPX smoothing. New icons, translucent panels, a Greek-key border and mixed-case dialogue with name tabs.
+- **3D graphics:** octagonal columns, umbrella pines, amphorae, millstones, fountains, stepped arena seats, counters and warehouses; decorated walls; district floors (sand, cocciopesto, travertine, basalt paving, mosaic, grass, pier); horizon hills, the bay and a puffier plume with lava and lightning; eight interpolated eruption phases; camera tremors; more detailed models for Drusilia, looters, the seal, gates and the boat.
+- **SID-like stereo sound:** 24 synth instruments in the cartridge's AUDIO block and a pattern/order tracker (`tools/build_audio.py`, `src/gen/music.inc`, `src/music.c`) with pulse-width and filter sweeps, ping-pong panning and drums that come in when looters attack. Six songs, seventeen positional effects (tremor from Vesuvius, lapilli whistle and impact), and a two-pipe stereo tibia. The tracker design is adapted from the sibling MIT project Azzurra's Pro Tennis Challenge.
+- **The protagonist is renamed from Livia to Drusilia.**
+- **Pickups:** keys and amphorae are collected within 150 units (0.6 cells) instead of 110, so a stride can no longer step over them.
+- **Build:** the cartridge carries an AUDIO block (`audio_plus` optional feature); the package limit is the 128 KiB cartridge maximum. Executable RAM is 113,016 bytes; `AreliaGame` is 268 bytes.
+- **Bot:** `tools/autoplay.py` handles the seven districts, lines up with cell centres at corners and opens the seal before crossing Porta Marina. `scripts/qemu_preview.py` waits for the new title district and gained `--trace`.
+
 ## 2.0.0, 2026-11-11: the 3D remake
 
 The game is rebuilt as a third-person 3D action-adventure in the spirit of the late 1990s. The setting, the four districts, the four citizens, the tibia and the historical outcome are unchanged. Every model, map, melody and line of text is original.

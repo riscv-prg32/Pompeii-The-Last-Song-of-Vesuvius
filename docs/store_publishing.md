@@ -1,20 +1,22 @@
 # Publishing on the PRG32 Cartridge Store
 
-Release 2.0.0 ships one Store bundle:
+Release 2.2.0 ships one Store bundle:
 
 | Bundle | Store id | Contents |
 |---|---|---|
-| `dist/pompeii-2.0.0-store.zip` | `org.riscv-prg32.pompeii-the-last-song-of-vesuvius` | `manifest.json`, `icon.png`, `splash.png`, `preview.mp4`, `pompeii-esp32c6.prg32`, `pompeii-qemu.prg32` |
+| `dist/pompeii-2.2.0-store.zip` | `org.riscv-prg32.pompeii` | `manifest.json`, `icon.png`, `splash.png`, `preview.mp4`, `pompeii-esp32c6.prg32`, `pompeii-qemu.prg32` |
 
 The bundle was validated with CartridgeStore's own ingestion code, at CartridgeStore commit `156368b`. Two functions were used: `_prepare_bundle()`, which implements `POST /api/publish/bundle`, and `_bundle_preview()`, which reads the preview video. The bundle is **ready for submission** but has **not** been submitted: publishing is an authenticated, human-approved step. Checksums are in `dist/SHA256SUMS`.
+
+**Store id change.** From 2.2.0 the Store id is `org.riscv-prg32.pompeii`. Earlier releases used `org.riscv-prg32.pompeii-the-last-song-of-vesuvius`. The Store keys cartridges by id, so 2.2.0 arrives as a new catalog entry, not as an update of the old one. An editor may want to retire the old entry when approving this one.
 
 ## Bundle format
 
 ```text
 manifest.json     prg32-metadata-1.0 object + assets + architectures + colophon
 icon.png          64x64 palettised PNG (1,107 bytes)
-splash.png        320x200 Forum fight frame captured from the PRG32 QEMU firmware
-preview.mp4       60 s, 640x400 H.264 + AAC, real QEMU frames and audio (4.6 MB)
+splash.png        320x200 Forum frame captured from the PRG32 QEMU firmware (the preview's 21 s frame: a looter in focus)
+preview.mp4       60 s, 640x400 H.264 + AAC, real QEMU frames and audio from one playthrough (4.8 MB)
 *.prg32           one file per architecture: esp32c6 and qemu
 ```
 
@@ -25,7 +27,7 @@ preview.mp4       60 s, 640x400 H.264 + AAC, real QEMU frames and audio (4.6 MB)
 - `architectures` lists the `esp32c6` and `qemu` files.
 - `colophon` is embedded as an object.
 
-The Store rebuilds every cartridge from the manifest, icon, splash and colophon. Each rebuilt image is about 46.6 KB, within the 64 KiB slot (about 18.9 KB free). At run time the cartridge needs 96,884 bytes of executable RAM, which is the 128 KiB profile used by the default PRG32 v1.8 firmware for both QEMU and ESP32-C6.
+The Store rebuilds every cartridge from the manifest, icon, splash and colophon. Each rebuilt image is about 64.0 KB, including its AUDIO block, within the 64 KiB slot (about 1.5 KB free). At run time the cartridge needs 117,632 bytes of executable RAM, which is the 128 KiB profile used by the default PRG32 v1.8 firmware for both QEMU and ESP32-C6.
 
 ## Rebuild, check, pack
 
@@ -43,16 +45,16 @@ The steps do the following:
 2. The first `make cartridge` builds both variants.
 3. `make qemu` checks that the bot reaches the ending on QEMU.
 4. `make preview` records `build/qemu-preview/preview.mp4`. Copy it to `assets/store/` when it should replace the current one.
-5. `make_store_art.py` regenerates the icon, and the screenshot from a QEMU frame (by default the preview's 30 s frame, saved as `build/qemu-preview/store_frame.png`).
+5. `make_store_art.py` regenerates the icon, and the screenshot from a QEMU frame (by default the preview's 21 s frame, saved as `build/qemu-preview/store_frame.png`). The video is 640x400, so halve the frame: `ffmpeg -ss 21 -i build/qemu-preview/preview.mp4 -frames:v 1 -vf scale=320:200:flags=neighbor build/qemu-preview/store_frame.png`.
 6. The final command re-attaches the art, then packs and validates the bundle.
 
 Expected output from the last command:
 
 ```text
-preview  preview.mp4                        4600000 bytes OK [store-ingest]
-esp32c6  pompeii-esp32c6.prg32               46594 bytes (+18942 free) OK [store-ingest]
-qemu     pompeii-qemu.prg32                  46592 bytes (+18944 free) OK [store-ingest]
-pompeii-2.0.0-store.zip: READY for submission (store-ingest)
+preview  preview.mp4                        4778766 bytes OK [store-ingest]
+esp32c6  pompeii-esp32c6.prg32               64016 bytes (+1520 free) OK [store-ingest]
+qemu     pompeii-qemu.prg32                  64014 bytes (+1522 free) OK [store-ingest]
+pompeii-2.2.0-store.zip: READY for submission (store-ingest)
 ```
 
 The ZIP timestamps are pinned to `updated_at`, so the bundle is byte-reproducible.
@@ -73,7 +75,7 @@ The ZIP timestamps are pinned to `updated_at`, so the bundle is byte-reproducibl
 No script in this repository contacts a Store, and no credentials are stored here. A maintainer with a Store account creates a personal Bearer token in the Store (`/auth/tokens`). They then submit the bundle from the PRG32 checkout:
 
 ```sh
-python3 -m prg32 store publish-bundle ../Pompeii-The-Last-Song-of-Vesuvius/dist/pompeii-2.0.0-store.zip --store-url https://store.prg32.uniparthenope.it/ --token "$PRG32_STORE_TOKEN"
+python3 -m prg32 store publish-bundle ../Pompeii-The-Last-Song-of-Vesuvius/dist/pompeii-2.2.0-store.zip --store-url https://store.prg32.uniparthenope.it/ --token "$PRG32_STORE_TOKEN"
 ```
 
 The Store replies `{"status": "pending", "review_required": true, ...}`. The cartridge appears in the catalog only after an editor approves the submission.

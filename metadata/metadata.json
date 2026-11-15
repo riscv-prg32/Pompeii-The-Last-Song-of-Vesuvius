@@ -1,10 +1,10 @@
 {
   "abi": "prg32-metadata-1.0",
-  "id": "org.riscv-prg32.pompeii-the-last-song-of-vesuvius",
+  "id": "org.riscv-prg32.pompeii",
   "title": "Pompeii: The Last Song of Vesuvius",
-  "version": "2.0.0",
-  "summary": "Pompeii, AD 79, in 3D: lock on to looters, roll through falling stones, play the Sibyl's song on the tibia and lead four citizens to the sea.",
-  "description": "Pompeii, AD 79. The ground shakes, and Livia, an apprentice maker of musical instruments, cannot stop what is coming: she can only save people. Explore four districts of the city in real-time 3D, the Forum, a painted villa, the waterworks of a fictional Sibylline cult and the road to the sea, behind a third-person camera that follows her. Lock on to looters and strike, roll away from their blows and from the lapilli raining on the coast road, break the masonry that traps each citizen and lead Marcus, Flavia, Felix and Tullia to safety. At the Sibyl's altar, learn a six-note song for the tibia, the Roman double pipe, and play it to sink the stone seal that blocks the road to the boats, while the plume over Vesuvius darkens the sky. An original action-adventure in the spirit of late-1990s 3D adventures, with a fixed-point software 3D renderer, an original score and a deterministic engine written in portable C for the PRG32 RISC-V console. The eruption cannot be prevented: the history is real, the magic is not.",
+  "version": "2.2.0",
+  "summary": "Pompeii, AD 79, in 3D: cross ten districts on the real city plan, out through Porta Marina to the shore of the Sarno, play the Sibyl's song on the tibia and lead ten citizens to the boats.",
+  "description": "Pompeii, AD 79. The ground shakes, and Drusilia, an apprentice maker of musical instruments, cannot stop what is coming: she can only save people. Explore ten districts laid out on the real plan of the city in real-time 3D, from the Amphitheatre along Via dell'Abbondanza to the Stabian Baths, the Castellum Aquae, the House of the Vettii, the House of the Faun with its bronze dancing faun, the Forum and the vaulted gate of Porta Marina, then out of the walls past the Suburban Baths and across the coastal plain to the shore of AD 79 at the mouth of the Sarno, about a kilometre from the gate. A city plan drawn to scale shows the lava spur the city stands on, its cliffs, the river and the ancient coastline. Lock on to looters and strike, roll away from their blows and from the lapilli raining from the Forum to the sea, break the masonry that traps each citizen and lead ten citizens to safety. At the Sibyl's altar, learn a six-note song for the tibia, the Roman double pipe, and play it to sink the stone seal that holds Porta Marina shut, while the plume over Vesuvius darkens the sky. The SID-like stereo score follows the action: each part of the route has its theme, the drums come in when a looter gives chase, a fight quickens the tempo, low health leaves only a heartbeat and the city plan hushes the band. An original action-adventure in the spirit of late-1990s 3D adventures, with a fixed-point software 3D renderer and a deterministic engine written in portable C for the PRG32 RISC-V console. The eruption cannot be prevented: the history is real, the magic is not.",
   "authors": [
     {
       "name": "Raffaele Montella",
@@ -28,7 +28,7 @@
     "education"
   ],
   "created_at": "2026-11-10T00:00:00Z",
-  "updated_at": "2026-11-11T00:00:00Z",
+  "updated_at": "2026-11-15T00:00:00Z",
   "runtime": {
     "platform": "PRG32",
     "isa": "RV32IMC",

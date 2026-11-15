@@ -48,6 +48,14 @@ void r3d_fill(uint8_t *fb, const int32_t *sx, const int32_t *sy, int n, uint8_t 
 int r3d_front_facing(const R3Vec *pts, int n);
 
 void r3d_rect(uint8_t *fb, int x, int y, int w, int h, uint8_t color);
+void r3d_pixel(uint8_t *fb, int x, int y, uint8_t color);
+void r3d_line(uint8_t *fb, int x0, int y0, int x1, int y1, uint8_t color);
+void r3d_disc(uint8_t *fb, int cx, int cy, int r, uint8_t color);
+/* The proportional 5x7 font (src/font_table.h, ASCII 32..126, descenders to
+ * row 8). Scale 1 is pixel-exact at 320x200; 2 and 4 are smoothed with EPX;
+ * a ramp colours the glyph rows from top to bottom. Clipped to the frame. */
+#define R3D_FONT_H 9
 void r3d_text(uint8_t *fb, int x, int y, const char *s, uint8_t color, int scale);
+void r3d_text_ramp(uint8_t *fb, int x, int y, const char *s, const uint8_t *ramp, int n, int scale);
 int r3d_text_width(const char *s, int scale);
 #endif

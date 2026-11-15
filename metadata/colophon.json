@@ -2,8 +2,8 @@
   "abi": "prg32-colophon-1.0",
   "title": "Pompeii: The Last Song of Vesuvius",
   "subtitle": "Save the people. The mountain cannot be saved.",
-  "version": "2.0.0",
-  "release_date": "2026-11-11",
+  "version": "2.2.0",
+  "release_date": "2026-11-15",
   "developer": {
     "name": "UniParthenope PRG32",
     "url": "https://github.com/riscv-prg32/Pompeii-The-Last-Song-of-Vesuvius"
@@ -21,9 +21,10 @@
   "license": "MIT",
   "copyright": "Copyright 2026 PRG32",
   "acknowledgements": [
-    "Pompeii and the eruption of Vesuvius in AD 79 are history; Livia, the citizens and the Sibylline society are fiction.",
+    "Pompeii and the eruption of Vesuvius in AD 79 are history; Drusilia, the citizens and the Sibylline society are fiction.",
     "The tibia is an attested Roman double pipe; its magic is invented.",
-    "All art, text and music are original: low-poly models and districts drawn by a fixed-point software 3D renderer, a 3x5 font and melodies written for this game.",
+    "All art, text and music are original: low-poly models and districts drawn by a fixed-point software 3D renderer, a proportional 5x9 font, and a score written for this game and played on the PRG32 SID-like synthesizer.",
+    "The ten districts follow the real plan of Pompeii, placed from the coordinates of their buildings; the AD 79 shoreline about 1 km west-south-west of Porta Marina follows published geoarchaeological reconstructions, which disagree on the details of the Sarno mouth and the harbour. Routes and buildings are simplified for play.",
     "Gameplay is inspired by late-1990s third-person 3D action-adventures; no characters, art, music, names or interface from any existing game are used.",
     "Edward Bulwer-Lytton's 1834 novel The Last Days of Pompeii is public domain; this game does not adapt it.",
     "PRG32 framework and its portable cartridge ABI."
@@ -56,7 +57,7 @@
     },
     {
       "input": "START",
-      "action": "Start; rise again after defeat; new game after the ending"
+      "action": "Start; open and close the city plan in play; rise again after defeat; new game after the ending"
     }
   ],
   "start_prompt": "Press START to enter Pompeii"

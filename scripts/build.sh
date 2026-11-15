@@ -20,7 +20,7 @@ name="pompeii"
 # the 256-colour palette, 3D scratch and stack) needs the SDK's 128 KiB profile
 # (the default firmware profile).
 cart_ram_kib=128
-package_limit=65536      # one Store cartridge slot: image + Store trailer
+package_limit=131072     # the 128 KiB cartridge maximum: image, AUDIO block and Store trailer
 
 if ! command -v riscv32-esp-elf-gcc >/dev/null 2>&1; then
   toolchain="$(ls -d "$HOME"/.espressif/tools/riscv32-esp-elf/*/riscv32-esp-elf/bin 2>/dev/null | tail -1 || true)"
@@ -40,6 +40,12 @@ prg32() { (cd "$prg32_repo" && python3 -m prg32 "$@"); }
 # Minimal freestanding string.h shim for the cartridge translation unit.
 export CPATH="$repo_dir/sdk${CPATH:+:$CPATH}"
 
+# The score and the SID-like instruments (tools/build_audio.py writes
+# src/gen/music.inc and audio/audio.json); the SDK packs the AUDIO block.
+python3 "$repo_dir/tools/build_audio.py" >/dev/null
+python3 "$prg32_repo/tools/prg32audio_pack.py" "$repo_dir/audio/audio.json" \
+  --out "$build_dir/audio.block" >/dev/null
+
 # Portable cartridges carry no relocations: prove the image is load-address independent.
 PRG32_REPO="$prg32_repo" python3 "$repo_dir/tools/check_relocatable.py" \
   --symbols "$build_dir/cart_symbols.json" | tail -1
@@ -51,10 +57,12 @@ for arch in "${archs[@]}"; do
   prg32 cartridge build "$repo_dir/src/cartridge_all.c" \
     --portable \
     --optional-feature audio \
+    --optional-feature audio_plus \
     --entry-prefix arelia \
     --name Pompeii \
     --architecture "$arch" \
     --cart-ram-kib "$cart_ram_kib" \
+    --audio-block "$build_dir/audio.block" \
     --out "$raw" > "$log"
   mem="$(grep -o 'mem=[0-9]*' "$log" | tail -1 | cut -d= -f2)"
 

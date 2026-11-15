@@ -9,7 +9,10 @@ the guest is written except key presses. Outputs, in --out:
   title.png ... ending.png framebuffer captures at story milestones
   run.json                 timings, frame rate, final state, verdict
   audio.wav               firmware audio stream (22,050 Hz mono)
-  preview.mp4             with --video: 60 s of real QEMU video and audio
+  preview.mp4             with --video: a 60 s montage of one real QEMU
+                          playthrough (title, the new districts, the city
+                          plan, a fight, the seal, the shore, the ending),
+                          each shot with the audio QEMU played at that moment
 
   scripts/qemu_preview.py                          # smoke: play to the end
   scripts/qemu_preview.py --video --out build/qemu-preview
@@ -54,6 +57,14 @@ KEYS = {"up": b"w", "down": b"s", "left": b"a", "right": b"d", "a": b"z", "b": b
         "l": b"q", "r": b"e", "start": b"\r"}
 MOVES = {"up", "down", "left", "right"}
 VIDEO_SECONDS = 60.0
+# The montage: (trigger, seconds). "title" starts with the title screen; "room:N"
+# when district N is first entered; "map" opens the city plan (START) on entering
+# Porta Marina; "seal" when the tibia is raised before the seal; "ending" when the
+# boats leave (it gets whatever remains of the 60 s). A shot whose trigger fires
+# while another is still recording is skipped.
+SHOTS = [("title", 12.0), ("room:5", 5.0), ("room:6", 8.0), ("map", 7.0), ("seal", 7.0),
+         ("room:8", 5.0), ("room:9", 6.0), ("ending", 10.0)]
+FADE = 6   # frames of fade through black between shots
 
 
 def tool(name: str) -> str:
@@ -171,9 +182,11 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "build/qemu-smoke")
     ap.add_argument("--video", action="store_true", help="record a 60 s MP4 with audio")
     ap.add_argument("--fps", type=int, default=15)
-    ap.add_argument("--timeout", type=float, default=600.0)
+    ap.add_argument("--timeout", type=float, default=1200.0)
+    ap.add_argument("--trace", action="store_true", help="print the state and the key of every tap")
     ap.add_argument("--tap-gap", type=float, default=None,
                     help="seconds between taps (the firmware holds a key 120 ms); default 0.22, 0.30 with --video")
+    ap.add_argument("--map-room", type=int, default=autoplay.SEAL_ROOM, help="district where the video opens the city plan")
     ap.add_argument("--title-seconds", type=float, default=5.0, help="time on the title screen in the video")
     args = ap.parse_args()
     tap_gap = args.tap_gap if args.tap_gap is not None else (0.30 if args.video else 0.22)
@@ -206,7 +219,6 @@ def main() -> int:
         proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
         stop, video_stop = threading.Event(), threading.Event()
         pcm, transcript = bytearray(), bytearray()
-        frames: list[tuple[float, Path]] = []
         report: dict = {"cart": str(args.cart.name), "game_addr": hex(game_addr), "events": []}
         try:
             audio = connect(AUDIO_PORT, proc)
@@ -237,7 +249,7 @@ def main() -> int:
                 if time.monotonic() - t0 > 60:
                     raise SystemExit("cartridge did not start within 60 s; see console.log")
                 s = state()
-                if s.mode == autoplay.MODE_TITLE and s.hp == 6 and s.ent_count == 5 and s.ticks > 10 and s.room == 0:
+                if s.mode == autoplay.MODE_TITLE and s.hp == 6 and s.ticks > 10 and s.room == autoplay.TITLE_ROOM:
                     break
                 # This firmware may boot into PRG32 SETUP; B ("BACK") leaves it
                 # and autoloads the only stored cartridge.
@@ -251,15 +263,42 @@ def main() -> int:
 
             rec_start = [0.0]
             audio_mark = [0]
+            shots: list[dict] = []          # recorded shots: name, t0, pcm0, seconds, frames
+            shot_lock = threading.Lock()
+            budget = [VIDEO_SECONDS]
+
+            def open_shot(name: str) -> bool:
+                """Start recording the named shot unless one is running or the minute is spent."""
+                if not args.video:
+                    return False
+                want = dict(SHOTS).get(name)
+                with shot_lock:
+                    if want is None or any(sh["name"] == name for sh in shots):
+                        return False
+                    if shots and time.monotonic() < shots[-1]["t0"] + shots[-1]["seconds"]:
+                        return False
+                    seconds = budget[0] if name == "ending" else min(want, budget[0])
+                    if seconds < 2.0:
+                        return False
+                    budget[0] -= seconds
+                    shots.append({"name": name, "t0": time.monotonic(), "pcm0": len(pcm), "seconds": seconds, "frames": []})
+                    print(f"  shot {name}: {seconds:.1f} s", flush=True)
+                    return True
 
             def recorder():
                 n, period = 0, 1.0 / args.fps
                 nxt = time.monotonic()
                 while not video_stop.is_set():
-                    raw = tmp / f"f{n:05d}.raw"
-                    qmp.read(fb_addr[0], 320 * 240 * 2, raw, pause=True)
-                    frames.append((time.monotonic() - rec_start[0], raw))
-                    n += 1
+                    with shot_lock:
+                        sh = shots[-1] if shots else None
+                    if sh and time.monotonic() < sh["t0"] + sh["seconds"] + 0.2:
+                        # Read without stopping the VM: stopping and resuming it 15 times
+                        # a second could stall the firmware's audio stream (and with it
+                        # the game). A frame may tear across a row; none was seen.
+                        raw = tmp / f"f{n:05d}.raw"
+                        qmp.read(fb_addr[0], 320 * 240 * 2, raw)
+                        sh["frames"].append((time.monotonic() - sh["t0"], raw))
+                        n += 1
                     nxt += period
                     time.sleep(max(0.0, nxt - time.monotonic()))
 
@@ -267,6 +306,7 @@ def main() -> int:
                 rec_start[0] = time.monotonic()
                 audio_mark[0] = len(pcm)
                 threading.Thread(target=recorder, daemon=True).start()
+                open_shot("title")
                 time.sleep(args.title_seconds)        # linger on the title screen
             grab(args.out / "title.png")
 
@@ -286,13 +326,30 @@ def main() -> int:
                     print(f"[{time.monotonic() - play_t0:6.1f}s] {s.summary()}", flush=True)
                     if s.mode and not won:
                         grab(args.out / f"room{s.room}_saved{saved}.png")
+                    if s.mode == autoplay.MODE_PLAY and open_shot(f"room:{s.room}"):
+                        pass
+
+                if (s.mode == autoplay.MODE_PLAY and s.room == args.map_room and not s.dialogue
+                        and s.action != autoplay.ACT_TIBIA and open_shot("map")):
+                    # Show the city plan: START opens it, the game waits, START closes it.
+                    time.sleep(0.8)
+                    console.sendall(KEYS["start"])
+                    time.sleep(4.2)
+                    console.sendall(KEYS["start"])
+                    time.sleep(0.4)
+                    continue
+                if s.room == autoplay.SEAL_ROOM and s.action == autoplay.ACT_TIBIA and s.song_known:
+                    open_shot("seal")
                 if won:
+                    open_shot("ending")
                     if won_at is None:
                         won_at = time.monotonic()
                         report["ticks_per_second"] = round((s.ticks - ticks0) / (won_at - tick_t0), 1) if ticks0 is not None else None
                     if s.finished():
                         break
                 key = autoplay.decide(s)
+                if args.trace:
+                    print(f"  {s.summary()} cam={s.cam_yaw} yaw={s.pyaw} act={s.action} dlg={s.dialogue} -> {key}", flush=True)
                 parts = [k for k in key.split("+") if k in KEYS]
                 if parts and all(k in MOVES for k in parts):
                     # Hold the direction: repeat it inside the 120 ms hold window.
@@ -314,7 +371,7 @@ def main() -> int:
                 time.sleep(1.0)
                 grab(args.out / "ending.png")
             if args.video:
-                while time.monotonic() - rec_start[0] < VIDEO_SECONDS + 0.5:
+                while shots and time.monotonic() < shots[-1]["t0"] + shots[-1]["seconds"] + 0.5:
                     time.sleep(0.2)
                 video_stop.set()
                 time.sleep(0.5)
@@ -340,26 +397,53 @@ def main() -> int:
             w.writeframes(data)
         report["audio_seconds"] = round(len(data) / 2 / RATE, 1)
         report["audio_peak"] = int(np.abs(np.frombuffer(data, dtype="<i2")).max()) if data else 0
-        if args.video and frames:
-            # Constant-rate 30 fps video of the 320x200 game viewport (rows 20-219
-            # of the panel; the firmware bands are cropped), scaled 2x: each
-            # output frame repeats the latest capture taken before its time.
+        if args.video and shots:
+            # The montage: each shot at a constant 30 fps (each output frame
+            # repeats the latest capture taken before its time) from the 320x200
+            # game viewport (rows 20-219 of the panel; the firmware bands are
+            # cropped), scaled 2x, with a short fade through black between
+            # shots; the audio is the same window of the QEMU stream, with
+            # 20 ms fades at the cuts.
             vdir = tmp / "v"
             vdir.mkdir()
-            out_fps, total = 30, int(VIDEO_SECONDS * 30)
-            j = 0
-            for k in range(total):
-                t = k / out_fps
-                while j + 1 < len(frames) and frames[j + 1][0] <= t:
-                    j += 1
-                rgb565_image(frames[j][1].read_bytes()).crop((0, 20, 320, 220)).resize((640, 400), Image.NEAREST).save(vdir / f"{k:05d}.png")
+            out_fps, k = 30, 0
+            track = []
+            for sh in shots:
+                n = int(round(sh["seconds"] * out_fps))
+                cap, j = sh["frames"], 0
+                if not cap:
+                    continue
+                for i in range(n):
+                    t = i / out_fps
+                    while j + 1 < len(cap) and cap[j + 1][0] <= t:
+                        j += 1
+                    img = rgb565_image(cap[j][1].read_bytes()).crop((0, 20, 320, 220)).resize((640, 400), Image.NEAREST)
+                    fade = min(1.0 if sh is shots[0] else (i + 1) / FADE, (n - i) / FADE, 1.0)
+                    if fade < 1.0:
+                        img = Image.eval(img, lambda v, f=fade: int(v * f))
+                    img.save(vdir / f"{k:05d}.png")
+                    k += 1
+                a0 = sh["pcm0"] - sh["pcm0"] % 2
+                seg = np.frombuffer(bytes(pcm[a0:a0 + n * RATE * 2 // out_fps]), dtype="<i2").astype(np.float32)
+                seg = np.pad(seg, (0, max(0, n * RATE // out_fps - len(seg))))
+                ramp = min(len(seg) // 2, RATE // 50)
+                if ramp:
+                    seg[:ramp] *= np.linspace(0, 1, ramp)
+                    seg[-ramp:] *= np.linspace(1, 0, ramp)
+                track.append(seg)
+            mix = np.concatenate(track).clip(-32768, 32767).astype("<i2") if track else np.zeros(0, "<i2")
+            with wave.open(str(tmp / "montage.wav"), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(RATE)
+                w.writeframes(mix.tobytes())
             mp4 = args.out / "preview.mp4"
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(out_fps), "-i", str(vdir / "%05d.png"),
-                            "-i", str(args.out / "audio.wav"), "-t", f"{VIDEO_SECONDS:.2f}",
+                            "-i", str(tmp / "montage.wav"), "-t", f"{k / out_fps:.2f}",
                             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20",
                             "-c:a", "aac", "-b:a", "96k", "-af", "apad", str(mp4)], check=True)
-            report["video"] = {"file": str(mp4.name), "seconds": VIDEO_SECONDS, "captures": len(frames),
-                               "capture_fps": round(len(frames) / frames[-1][0], 1) if frames[-1][0] else None}
+            report["video"] = {"file": str(mp4.name), "seconds": round(k / out_fps, 2),
+                               "shots": [{"name": sh["name"], "seconds": sh["seconds"], "captures": len(sh["frames"])} for sh in shots]}
         report["cartridge_loaded"] = b"cartridge" in transcript.lower()
         (args.out / "run.json").write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps({k: v for k, v in report.items() if k != "events"}, indent=2))

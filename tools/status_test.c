@@ -4,10 +4,13 @@
 int main(void){
  static AreliaGame g; char s[ARELIA_STATUS_MAX]; char tiny[4];
  game_init(&g); game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "POMPEII AD 79"));
- g.mode = MODE_PLAY; g.rescued = 1; game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "THE FORUM SAVED 1/4"));
- g.room = 2; g.rescued = 7; g.song_known = 1; game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "WATERWORKS SAVED 3/4 SONG"));
+ g.mode = MODE_PLAY; g.room = 0; g.rescued = 1; game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "THE AMPHITHEATRE SAVED 1/10"));
+ g.room = 4; g.rescued = 31; g.song_known = 1; game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "HOUSE OF THE VETTII SAVED 5/10 SONG"));
+ g.room = 1; game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "VIA DELL'ABBONDANZA SAVED 5/10 SONG"));
  g.mode = MODE_DEAD; game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "ASH AND SILENCE"));
- g.mode = MODE_WON; g.rescued = 15; game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "SURVIVORS SAVED 4/4"));
+ g.mode = MODE_PLAY; g.room = 9; g.rescued = 511; game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "THE SARNO SHORE SAVED 9/10 SONG"));
+ g.mode = MODE_DEAD; game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "ASH AND SILENCE"));
+ g.mode = MODE_WON; g.rescued = 1023; game_status_text(&g, s, sizeof(s)); assert(!strcmp(s, "SURVIVORS SAVED 10/10"));
  memset(tiny, 'x', sizeof(tiny)); game_status_text(&g, tiny, sizeof(tiny)); assert(!strcmp(tiny, "SUR"));
  assert(arelia_midi_from_hz(0) == 0);
  assert(arelia_midi_from_hz(440) == 69 && arelia_midi_from_hz(349) == 65 && arelia_midi_from_hz(262) == 60);
