@@ -6,7 +6,7 @@
 
 The game plays like the third-person 3D adventures of the late 1990s. A camera follows Drusilia, she can lock on to a target, roll out of the way, use a context button and play songs on an instrument. All of it runs on a fixed-point software 3D renderer written for a 160 MHz RV32IMC with no FPU.
 
-> **Status:** Version 2.2.0: ten districts on the real plan of Pompeii, from the Amphitheatre out through Porta Marina to the shore of AD 79. A city plan drawn to scale with its topography and the ancient coastline. A SID-like stereo score that follows the action. Store id `org.riscv-prg32.pompeii`. The host tests and the full button-only playthrough pass. On the PRG32 v1.8 **QEMU** firmware the cartridge boots, runs at 30.3 game updates per second, and the automated player has played it from the title to the ending, rescuing all ten citizens ([evidence](docs/qemu/)). It has **not** been run on **ESP32-C6 hardware**, so the hardware frame rate is unknown. A Cartridge Store bundle has been built and validated with the Store's own ingestion code. It has not been submitted.
+> **Status:** Version 2.2.1 (2.2.0 with its 3D renderer built at -O2, about a fifth faster on the ESP32-C6): ten districts on the real plan of Pompeii, from the Amphitheatre out through Porta Marina to the shore of AD 79. A city plan drawn to scale with its topography and the ancient coastline. A SID-like stereo score that follows the action. Store id `org.riscv-prg32.pompeii`. The host tests and the full button-only playthrough pass. On the PRG32 v1.8 **QEMU** firmware the cartridge boots, runs at 30.3 game updates per second, and the automated player has played it from the title to the ending, rescuing all ten citizens ([evidence](docs/qemu/)). On an **ESP32-C6** `pcb1` board with PRG32 firmware `development` of 2026-12-07 it walks at 14-16.6 frames per second (see the [changelog](CHANGELOG.md)). A Cartridge Store bundle has been built and validated with the Store's own ingestion code. It has not been submitted.
 
 ## Preview
 
@@ -148,7 +148,7 @@ make cartridge PRG32_ROOT=../PRG32
 4. It attaches the Store metadata, icon, screenshot and colophon.
 5. It writes `dist/SHA256SUMS`.
 
-Each image is about 64.0 KB with its AUDIO block and Store trailer (about 1.5 KB free in the Store's rebuild), within both the 64 KiB Store slot and the 128 KiB cartridge maximum. The cartridge needs **117,632 bytes of executable RAM**, so it uses the SDK's default 128 KiB profile. The committed cartridges were built with `riscv32-esp-elf-gcc` 14.2.0 against PRG32 v1.8.1.
+Each image is about 65.4 KB with its AUDIO block and Store trailer (100 bytes free in the Store's rebuild), within both the 64 KiB Store slot and the 128 KiB cartridge maximum. The cartridge needs **119,052 bytes of executable RAM**, so it uses the SDK's default 128 KiB profile. The committed cartridges were built with `riscv32-esp-elf-gcc` 14.2.0 against PRG32 v1.8.1.
 
 ### QEMU
 
@@ -178,7 +178,7 @@ Measured on 2026-11-15 (see [`docs/qemu/smoke-run.json`](docs/qemu/smoke-run.jso
 make store PRG32_ROOT=../PRG32
 ```
 
-This packs `dist/pompeii-2.2.0-store.zip`, which holds the manifest, icon, splash, `preview.mp4` and both cartridges. When `../CartridgeStore` is available, it validates the bundle with CartridgeStore's own `_prepare_bundle()` and `_bundle_preview()`. See [docs/store_publishing.md](docs/store_publishing.md). Submitting is an authenticated, human-approved step, and no script here does it.
+This packs `dist/pompeii-2.2.1-store.zip`, which holds the manifest, icon, splash, `preview.mp4` and both cartridges. When `../CartridgeStore` is available, it validates the bundle with CartridgeStore's own `_prepare_bundle()` and `_bundle_preview()`. See [docs/store_publishing.md](docs/store_publishing.md). Submitting is an authenticated, human-approved step, and no script here does it.
 
 ## Repository layout
 

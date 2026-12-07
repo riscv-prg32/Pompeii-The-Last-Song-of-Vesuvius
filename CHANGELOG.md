@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.1, 2026-12-07: faster on the ESP32-C6
+
+- `src/cartridge_all.c` compiles the 3D renderer (`r3d.c`) at `-O2` (the PRG32 cartridge builder uses `-Os`), with
+  `no-tree-loop-distribute-patterns` so that GCC does not turn loops into `memset`, `memmove` or `strlen` calls,
+  which a cartridge cannot link. The whole cartridge at `-O2` (57,960 bytes of code) did not fit the Store's 64 KiB
+  package.
+- Measured on an ESP32-C6 `pcb1` board with PRG32 firmware `development` of 2026-12-07 (asynchronous display flush),
+  the same walking script for both versions, frame rate every 2 s: 14-16.6 frames per second instead of 11-13 for
+  2.2.0.
+- Code 49,172 bytes (was 47,752), `mem_size` 119,052 of 131,072 bytes; Store package 65,436 bytes, 100 bytes under
+  the limit. Game, maps, music and saves are unchanged; `make test` (regression and full playthrough) passes.
+
 ## 2.2.0, 2026-11-15: from the walls to the shore
 
 - **Store id:** the cartridge is now `org.riscv-prg32.pompeii` (was `org.riscv-prg32.pompeii-the-last-song-of-vesuvius`). The Store will list it as a new cartridge.
